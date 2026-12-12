@@ -708,7 +708,10 @@ impl Screen {
 
     /// OSC 8: text written from here on links to `uri` (`params` may give it
     /// an `id`), or with an empty `uri` to nothing. Each distinct link is
-    /// kept once; past `u16::MAX` of them, text is written unlinked.
+    /// kept once. A cell holds its link's number in a `u16`, so once the table
+    /// has `u16::MAX` entries a link it does not hold already is not added and
+    /// text under it is written unlinked: an entry no cell can point at would
+    /// only make every later open search a longer table.
     pub(crate) fn set_hyperlink(&mut self, params: &[u8], uri: &[u8]) {
         if uri.is_empty() {
             self.link = 0;
@@ -722,14 +725,22 @@ impl Screen {
             uri: String::from_utf8_lossy(uri).into_owned(),
             id,
         };
-        let index = self
+        let index = match self
             .hyperlinks
             .iter()
             .position(|h| h.as_ref() == Some(&link))
-            .unwrap_or_else(|| {
+        {
+            Some(index) => index,
+            None if self.hyperlinks.len() < usize::from(u16::MAX) => {
                 self.hyperlinks.push(Some(link));
                 self.hyperlinks.len() - 1
-            });
+            }
+            None => {
+                self.link = 0;
+                return;
+            }
+        };
+        // The table never holds more than `u16::MAX` entries, so this fits.
         self.link = u16::try_from(index + 1).unwrap_or(0);
     }
 
@@ -1654,5 +1665,57 @@ fn u16_to_u8(i: u16) -> Option<u8> {
     } else {
         // safe because we just ensured that the value fits in a u8
         Some(i.try_into().unwrap())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn screen_with_links(count: usize) -> Screen {
+        let size = crate::grid::Size {
+            rows: core::num::NonZeroU16::MIN,
+            cols: core::num::NonZeroU16::MIN,
+        };
+        let mut screen = Screen::new(size, 0);
+        screen.hyperlinks = (0..count)
+            .map(|i| {
+                Some(Hyperlink {
+                    uri: format!("u{i}"),
+                    id: None,
+                })
+            })
+            .collect();
+        screen
+    }
+
+    #[test]
+    fn the_last_number_is_given_out_and_then_no_more() {
+        let mut screen = screen_with_links(usize::from(u16::MAX) - 1);
+        screen.set_hyperlink(b"", b"last");
+        assert_eq!(screen.link, u16::MAX);
+        assert_eq!(screen.hyperlinks.len(), usize::from(u16::MAX));
+
+        screen.set_hyperlink(b"", b"one more");
+        assert_eq!(screen.link, 0, "text under it is written unlinked");
+        assert_eq!(
+            screen.hyperlinks.len(),
+            usize::from(u16::MAX),
+            "and the table does not grow"
+        );
+    }
+
+    #[test]
+    fn a_full_table_still_finds_a_link_it_holds() {
+        let mut screen = screen_with_links(usize::from(u16::MAX));
+        screen.set_hyperlink(b"", b"u7");
+        assert_eq!(screen.link, 8);
+        screen.set_hyperlink(b"", b"nothing like it");
+        assert_eq!(
+            screen.link, 0,
+            "a link the table lacks does not leave the one before it in place"
+        );
+        screen.set_hyperlink(b"", b"u65534");
+        assert_eq!(screen.link, u16::MAX);
     }
 }

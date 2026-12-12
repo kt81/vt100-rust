@@ -83,7 +83,9 @@ fn a_linked_emoji_widened_at_the_line_end_keeps_its_link_on_the_next_row() {
     // U+2764 is narrow until U+FE0F follows it; at the last column that
     // widening moves the cell to the next row, and the link has to go with it.
     let mut parser = helpers::new(3, 4, 0);
-    parser.process("\x1b[1;4H\x1b]8;;u\x07\u{2764}\u{FE0F}\x1b]8;;\x07".as_bytes());
+    parser.process(
+        "\x1b[1;4H\x1b]8;;u\x07\u{2764}\u{FE0F}\x1b]8;;\x07".as_bytes(),
+    );
     let screen = parser.screen();
     let uri = Some(("u".to_owned(), None));
     assert_eq!(screen.cell(1, 0).unwrap().contents(), "\u{2764}\u{FE0F}");
@@ -97,7 +99,9 @@ fn a_linked_emoji_widened_at_the_line_end_of_the_last_row_keeps_its_link() {
     // The wrap scrolls the screen here: the cell is taken out before it, not
     // read from where it was.
     let mut parser = helpers::new(3, 4, 0);
-    parser.process("\x1b[3;4H\x1b]8;;u\x07\u{2764}\u{FE0F}\x1b]8;;\x07".as_bytes());
+    parser.process(
+        "\x1b[3;4H\x1b]8;;u\x07\u{2764}\u{FE0F}\x1b]8;;\x07".as_bytes(),
+    );
     let screen = parser.screen();
     let uri = Some(("u".to_owned(), None));
     assert_eq!(screen.cell(2, 0).unwrap().contents(), "\u{2764}\u{FE0F}");
