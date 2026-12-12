@@ -106,6 +106,11 @@ impl<CB: crate::Callbacks> vte::Perform for crate::screen::WrappedScreen<CB> {
                     params,
                     self.screen.grid().size(),
                 )),
+                // SCOSC and SCORC: the same as ESC 7 and ESC 8. Parameters
+                // are ignored, so `CSI Pl ; Pr s` (DECSLRM) saves the
+                // cursor too; this crate has no left/right margins.
+                's' => self.decsc(),
+                'u' => self.decrc(),
                 't' => {
                     let mut params_iter = params.iter();
                     let op =

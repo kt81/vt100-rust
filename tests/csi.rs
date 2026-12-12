@@ -188,3 +188,18 @@ fn hpr_vpr() {
     vt.process(b"\x1b[100a\x1b[100e");
     assert_eq!(vt.screen().cursor_position(), (4, 9));
 }
+
+#[test]
+fn scosc_scorc() {
+    let mut vt = helpers::new(3, 20, 0);
+
+    // CSI s and CSI u save and restore the cursor like ESC 7 and ESC 8
+    vt.process(b"ab\x1b[scd\r\nef\x1b[uX");
+    assert_eq!(vt.screen().rows(0, 20).next().unwrap(), "abXd");
+    assert_eq!(vt.screen().cursor_position(), (0, 3));
+
+    // the kitty keyboard protocol query, CSI ? u, is not a restore
+    let mut vt = helpers::new(3, 20, 0);
+    vt.process(b"ab\x1b[scd\x1b[?u");
+    assert_eq!(vt.screen().cursor_position(), (0, 4));
+}
