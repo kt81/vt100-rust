@@ -148,3 +148,26 @@ fn rep() {
     assert_eq!(vt2.screen().rows(0, 80).next().unwrap(), "");
     assert_eq!(vt2.screen().cursor_position(), (0, 0));
 }
+
+#[test]
+fn cbt() {
+    let mut vt = vt100::Parser::default();
+
+    // CBT (CSI Z) goes back to the previous multiple of 8
+    vt.process(b"\x1b[20G\x1b[Z");
+    assert_eq!(vt.screen().cursor_position(), (0, 16));
+    vt.process(b"\x1b[Z");
+    assert_eq!(vt.screen().cursor_position(), (0, 8));
+
+    // a cursor already on a stop goes to the stop before it
+    vt.process(b"\x1b[3Z");
+    assert_eq!(vt.screen().cursor_position(), (0, 0));
+
+    // stops at the left edge
+    vt.process(b"\x1b[Z");
+    assert_eq!(vt.screen().cursor_position(), (0, 0));
+
+    // a count of 0 is a count of 1
+    vt.process(b"\x1b[30G\x1b[0Z");
+    assert_eq!(vt.screen().cursor_position(), (0, 24));
+}
