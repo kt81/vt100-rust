@@ -97,8 +97,10 @@ impl<CB: crate::Callbacks> vte::Perform for crate::screen::WrappedScreen<CB> {
                 'X' => self.ech(canonicalize_params_1(params, 1)),
                 '`' => self.hpa(canonicalize_params_1(params, 1)),
                 'Z' => self.cbt(canonicalize_params_1(params, 1)),
+                'a' => self.hpr(canonicalize_params_1(params, 1)),
                 'b' => self.rep(canonicalize_params_1(params, 1)),
                 'd' => self.vpa(canonicalize_params_1(params, 1)),
+                'e' => self.vpr(canonicalize_params_1(params, 1)),
                 'm' => self.sgr(params, unhandled),
                 'r' => self.decstbm(canonicalize_params_decstbm(
                     params,

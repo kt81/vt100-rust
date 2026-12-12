@@ -171,3 +171,20 @@ fn cbt() {
     vt.process(b"\x1b[30G\x1b[0Z");
     assert_eq!(vt.screen().cursor_position(), (0, 24));
 }
+
+#[test]
+fn hpr_vpr() {
+    let mut vt = helpers::new(5, 10, 0);
+
+    // HPR (CSI a) and VPR (CSI e) move like CUF and CUD
+    vt.process(b"\x1b[2a");
+    assert_eq!(vt.screen().cursor_position(), (0, 2));
+    vt.process(b"\x1b[3e");
+    assert_eq!(vt.screen().cursor_position(), (3, 2));
+    vt.process(b"\x1b[a\x1b[e");
+    assert_eq!(vt.screen().cursor_position(), (4, 3));
+
+    // and stop at the edges of the screen
+    vt.process(b"\x1b[100a\x1b[100e");
+    assert_eq!(vt.screen().cursor_position(), (4, 9));
+}

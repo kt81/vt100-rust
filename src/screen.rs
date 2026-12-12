@@ -1329,6 +1329,16 @@ impl<CB: crate::Callbacks> WrappedScreen<CB> {
         self.screen.grid_mut().col_tab_back(count);
     }
 
+    // CSI a (HPR - Horizontal Position Relative, equivalent to CUF)
+    pub(crate) fn hpr(&mut self, offset: u16) {
+        self.cuf(offset);
+    }
+
+    // CSI e (VPR - Vertical Position Relative, equivalent to CUD)
+    pub(crate) fn vpr(&mut self, offset: u16) {
+        self.cud(offset);
+    }
+
     // CSI `  (HPA - Horizontal Position Absolute, equivalent to CHA)
     pub(crate) fn hpa(&mut self, col: u16) {
         self.cha(col);
